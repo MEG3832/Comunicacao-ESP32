@@ -1,4 +1,4 @@
-from Cryptography import (
+from cryptography import (
     bitstream_to_ciphertext,
     ciphertext_to_bitstream,
     decrypt_message,
@@ -6,6 +6,7 @@ from Cryptography import (
     generate_keys,
 )
 from mlt3 import codification_mlt3, decodification_mlt3
+from plots import create_figure_mlt3
 
 '''
 criptografia -> tranforma em blocos -> codificação de linha com MLT-3 -> descodificação de linha com MLT-3
@@ -29,13 +30,17 @@ if __name__ == "__main__":
     print("q: ", keys["q"])
     print("Block bits: ", block_bits)
 
-    message = "O pé do zé tem xulé"
+    message = "O pé do zé tem xulé!"
     ciphertext = encrypt_message (message, (e, n))
     print ("Ciphertext: ", ciphertext)
 
     bitstream = ciphertext_to_bitstream (ciphertext, block_bits)
 
     bin_cod = codification_mlt3 (bitstream)
+
+    fig = create_figure_mlt3(signals=bin_cod)
+    fig.savefig("mlt3_signal.png", dpi=150)
+    print("Gráfico salvo em mlt3_signal.png")
 
     bitstream = decodification_mlt3 (bin_cod)
 
