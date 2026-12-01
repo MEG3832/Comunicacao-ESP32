@@ -1,3 +1,4 @@
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import customtkinter as ctk
 import cryptography as cryp
 import plots
@@ -12,7 +13,7 @@ class MasterApp:
 
         self.create_interface()
 
-        #self.check_serial()
+        self.check_serial()
 
     def set_parameters(self, root, on_back_callback):
 
@@ -23,15 +24,17 @@ class MasterApp:
         self.root.geometry("1200x800")
 
         self.keys = cryp.generate_keys(1000, 5000)
-        self.block_keys = self.keys["n"].bit_length()
+        self.block_bits = self.keys["n"].bit_length()
 
         self.esp = {"port": "SIMULACAO"} # Troque para None para imitar a inexistencia de uma conexão
+
+        #if esp:
+        #   send_data(self.esp, self.keys["public_key"])    # esp_funct
 
         self.canvas = None  # Variável que vai conter os gráficos
         self.after_id = None    # Vaiável que vai conter um temporizador que verifica as mudanças (?)
 
     def create_interface(self):
-
         if self.esp:
             status_text = "ESP conectada (simulacao)"
             status_color = "#10B981"
@@ -79,18 +82,16 @@ class MasterApp:
         self.label_sender.pack(anchor = "w", padx = 25, pady = 3)
 
         self.label_mlt3 = ctk.CTkLabel(
-            master = self.root,
-            text = "Sinais MLT-3:",
-            font = ("Arial", 14, "bold")
-        )
-        self.label_mlt3.pack(anchor = "w", padx = 25, pady = 3)
+            master=self.root,
+            text="Sinais MLT-3: ",
+            font=("Arial", 14, "bold"))
+        self.label_mlt3.pack(anchor="w", padx=25, pady=3)
 
         self.label_binary = ctk.CTkLabel(
-            master = self.root,
-            text = "Bitstream: ",
-            font = ("Arial", 14, "bold")
-        )
-        self.label_binary.pack(anchor = "w", padx = 25, pady = 3)
+            master=self.root,
+            text="Bitstream:",
+            font=("Arial", 14, "bold"))
+        self.label_binary.pack(anchor="w", padx=25, pady=3)
 
         self.label_cipher = ctk.CTkLabel(
                     master = self.root,
@@ -113,22 +114,9 @@ class MasterApp:
         )
         self.graph_frame.pack(fill = "both", expand = True, padx = 25, pady = 10)
 
-        # Botão auxiliar para simular um pacote 
-        ctk.CTkButton(
-            master = self.root,
-            text = "Simular",
-            width = 220,
-            height = 40,
-            corner_radius = 999,
-            fg_color = "#10B981",
-            hover_color = "#059669",
-            font = ("Arial", 14, "bold"),
-            command = self.simulate_reception
-        ).pack(pady = (0, 14))
-
     def cancel_after(self):
         if self.after_id is not None:
-            self.root.after_cancel(self.after_id)   # Cancela funções agendadas (como uma chacagem)
+            self.root.after_cancel(self.after_id)   # Cancela funções agendadas (como uma checagem)
             self.after_id = None
 
     def close(self):
@@ -153,17 +141,9 @@ class MasterApp:
         if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
             self.canvas.get_tk_widget().pack(fill = "both", expand = True)
 
-        self.canvas = ctk.FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
+        self.canvas = FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
         self.canvas.draw()
-        self.canvas.get_tk_wigdet().pack(fill = "both", expand = True)  # faz o gráfico ocupar todo o espaço de graph_frame
-
-    def simulate_reception(self):   # Pra que?
-        if self.esp is None:
-            self.label_status.configure(
-                text = "ESP não conectada",
-                text_color = "#FF6B6B"
-            )
-            self.after_id = self.root.after(1000, self.check_serial)
+        self.canvas.get_tk_widget().pack(fill = "both", expand = True)  # faz o gráfico ocupar todo o espaço de graph_frame
 
     def check_serial(self):
         if self.esp is None:
@@ -180,6 +160,26 @@ class MasterApp:
         #        packet.get("block_bits", self.block_bits)
         #    )
 
+
+        # Simulação
+        plaintext = "Teste Master"
+        ciphertext = cryp.encrypt_message(plaintext, self.keys["public_key"])
+        bitstream = cryp.ciphertext_to_bitstream(ciphertext, self.block_bits)
+        signals = mlt3.codification_mlt3(bitstream)
+
+        packet = {
+            "signals": signals,
+            "mac": "24:6F:28:AA:BB:CC",
+            "block_bits": self.block_bits,
+        }
+
+        if packet:
+            self.process_received_mlt3(
+                packet["signals"],
+                packet["mac"],
+                packet.get("block_bits", self.block_bits)
+            )
+
         self.after_id = self.root.after(500, self.check_serial)
 
     def process_received_mlt3(self, signals, mac, block_bits):
@@ -190,7 +190,7 @@ class MasterApp:
 
         # MLT-3 -> bitstream
         bitstream = mlt3.decodification_mlt3(signals)
-        self.label_binary.configure(text = f"Bitstream: {bitstream}")
+        self.label_binary.configure(text = f"Bitsteam: {bitstream}")
 
         # bitstream -> ciphertext
         ciphertext = cryp.bitstream_to_ciphertext(bitstream, block_bits)
@@ -209,6 +209,3 @@ def run_master(on_back = None):
     )
     root.protocol("SW_DELETE_WINDOW", app.close)
     root.mainloop()
-
-if __name__ == "__main__":
-    run_master()

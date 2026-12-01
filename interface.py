@@ -1,11 +1,13 @@
 import customtkinter as ctk
+import master
 
 def select_mode(root, mode, value):
     mode.set(value)
     root.destroy()
-    '''
+
     if value == "master":
-        run_master(on_back = start_interface)
+        master.run_master(on_back = start_interface)
+    '''
     elif value == "slave":
         run_slave(on_back = start_interface)
     '''

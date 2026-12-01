@@ -15,5 +15,4 @@ criptografia -> tranforma em blocos -> codificação de linha com MLT-3 -> desco
 '''
 
 if __name__ == "__main__":
-    # Tirei o teste da criptografia, mas dá pra recuperar ele no histório de pushs
     start_interface()
