@@ -2,7 +2,7 @@ import customtkinter as ctk
 import master
 import slave
 
-def select_mode(root, mode, value):
+def select_mode(root, mode, value) -> None:
     mode.set(value)
     root.destroy()
 
@@ -11,7 +11,7 @@ def select_mode(root, mode, value):
     elif value == "slave":
         slave.run_slave(on_back = start_interface)
 
-def start_interface():
+def start_interface() -> None:
     ctk.set_appearance_mode("dark")
     root = ctk.CTk()    # Cria a janela principal (root)
     root.title("Comunição de Dados")

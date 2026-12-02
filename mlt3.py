@@ -4,7 +4,7 @@ Codifica um bitstream ('0' e '1') em símbolos MLT-3 (-1, 0, 1) a partir do nív
 - Bit '1': avança pelo ciclo de três níveis (0 -> +1 -> 0 -> -1 -> 0 ...)
 '''
 
-def codification_mlt3 (bitstream: str) -> list[int]:
+def codification_mlt3(bitstream) -> list[int]:
 
     if not bitstream:
         return []
@@ -34,7 +34,7 @@ Decodifica uma lista de símbolos MLT-3 de volta para a string de bits ('0' e '1
 - Se o nível permaneceu igual, emite '0'.
 '''
 
-def decodification_mlt3 (bin_cod: list[int]) -> str:
+def decodification_mlt3(bin_cod) -> str:
 
     if not bin_cod:
         return ""
@@ -46,7 +46,7 @@ def decodification_mlt3 (bin_cod: list[int]) -> str:
     else: 
         bitstream += '1'
 
-    for i in range (1, len(bin_cod)):
+    for i in range(1, len(bin_cod)):
         if bin_cod[i] != bin_cod[i-1]:
             bitstream += '1'
         else:

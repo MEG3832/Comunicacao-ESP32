@@ -5,7 +5,7 @@ import math
 
 ''' ==================== Cálculos ==================== '''
 
-def is_prime (number) -> bool:
+def is_prime(number) -> bool:
     if number < 2:
         return False
     for i in range(2, number // 2 + 1):
@@ -13,25 +13,24 @@ def is_prime (number) -> bool:
             return False
     return True
 
-def generate_prime (min_value, max_value) -> int:
+def generate_prime(min_value, max_value) -> int:
     prime = random.randint(min_value, max_value)
     while not is_prime (prime):
         prime = random.randint(min_value, max_value)
     return prime
 
-def mod_inverse (e, phi) -> int:
+def mod_inverse(e, phi) -> int:
     for d in range (3, phi):
-        if (d * e) % phi == 1:
+        if(d * e) % phi == 1:
             return d
-    raise ValueError ("mod_inverse does not exists")
+    raise ValueError("mod_inverse does not exists")
 
-def generate_keys (min_prime: int, max_prime: int) -> dict:
-
+def generate_keys(min_prime = 1000, max_prime = 5000) -> dict:
     ''' Começamos escolhendo dois primos grandes (p e q) '''
-    p, q = generate_prime(1000, 5000), generate_prime(1000, 5000)
+    p, q = generate_prime(min_prime, max_prime), generate_prime(min_prime, max_prime)
 
     while p == q:
-        q = generate_prime (1000, 5000)
+        q = generate_prime(min_prime, max_prime)
 
     n = p * q
 
@@ -44,13 +43,13 @@ def generate_keys (min_prime: int, max_prime: int) -> dict:
     * e é coprimo de phi_n (gcd(e, phi_n) = 1)
     '''
     e = random.randint(3, phi_n-1)
-    while math.gcd (e, phi_n) != 1:
-        e = random.randint (3, phi_n - 1)
+    while math.gcd(e, phi_n) != 1:
+        e = random.randint(3, phi_n - 1)
 
     ''' Encontramos a chave de descriptografia d, que deve satisfazer 
     (d * e) % phi = 1, ou seja, d deve ser inverso multiplicativo 
     módulo phi de e. '''
-    d = mod_inverse (e, phi_n)
+    d = mod_inverse(e, phi_n)
 
     return {
         "p": p,
@@ -63,7 +62,7 @@ def generate_keys (min_prime: int, max_prime: int) -> dict:
 
 ''' ==================== Criptografia ==================== '''
 
-def encrypt_message (message: str, public_key: tuple[int, int]) -> list[int] :
+def encrypt_message(message, public_key) -> list[int] :
 
     e, n = public_key
 
@@ -75,13 +74,13 @@ def encrypt_message (message: str, public_key: tuple[int, int]) -> list[int] :
     return ciphertext
 
 ''' Converte cada número cifrado em um bloco binário de largura fixa '''
-def ciphertext_to_bitstream (ciphertext: list[int], block_bits: int) -> str:
+def ciphertext_to_bitstream(ciphertext, block_bits) -> str:
 
     return "".join(f"{num:0{block_bits}b}" for num in ciphertext)
 
 ''' ==================== Descriptografia ==================== '''
 
-def decrypt_message (cyphertext: list[int], private_key: tuple[int, int]) -> str:
+def decrypt_message(cyphertext, private_key) -> str:
 
     d, n = private_key
 
@@ -94,14 +93,14 @@ def decrypt_message (cyphertext: list[int], private_key: tuple[int, int]) -> str
 
 
 ''' Fatia uma string de bits de tamanho fixo de volta em inteiros do ciphertext '''
-def bitstream_to_ciphertext (bitstream: str, block_bits: int) -> list[int]:
+def bitstream_to_ciphertext(bitstream, block_bits) -> list[int]:
 
-    if len (bitstream) % block_bits != 0:
-        raise ValueError ("tamanho de bitstream não é múltiplo de block_bits")
+    if len(bitstream) % block_bits != 0:
+        raise ValueError("tamanho de bitstream não é múltiplo de block_bits")
 
     ciphertext = []
 
-    for i in range (0, len(bitstream), block_bits) :
+    for i in range(0, len(bitstream), block_bits) :
         ''' Guarda a fatia atual de block_bits em bit_block '''
         bit_block = bitstream[i: i + block_bits]
 

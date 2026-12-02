@@ -7,7 +7,7 @@ import mlt3
 # Falta importar as funções de esp_funct
 
 class SlaveApp:
-    def __init__(self, root, on_back_callback = None):
+    def __init__(self, root, on_back_callback = None) -> None:
         self.set_parameters(root, on_back_callback)
 
         self.create_interface()
@@ -23,10 +23,11 @@ class SlaveApp:
         try:
             #self.esp = find_esp("SLAVE")   # Vem de esp_funct
             self.esp = {"port": "SIMULACAO"}
-        except Exception:   # ?
+        except Exception as erro:   # ?
+            print(f"Falha ao conectar ESP: {erro}")
             self.esp = None
 
-    def create_interface(self):
+    def create_interface(self) -> None:
         if self.esp is not None:
             status_text = "ESP conectada (simulacao)"
             status_color = "#10B981"
@@ -118,7 +119,7 @@ class SlaveApp:
         )
         self.graph_frame.pack(fill = "both", expand = True, padx = 25, pady = 10)
 
-    def update_graph(self, signals):
+    def update_graph(self, signals) -> None:
         fig = plots.create_figure_mlt3(
             signals = signals,
             title = "Sinal MLT-3 recebido",
@@ -132,7 +133,7 @@ class SlaveApp:
         self.canvas.draw()
         self.canvas.get_tk_widget().pack(fill = "both", expand = True)  # faz o gráfico ocupar todo o espaço de graph_frame
 
-    def process_message_mlt3(self):
+    def process_message_mlt3(self) -> None:
         message = self.entry_message.get()
 
         if not message:
@@ -140,35 +141,41 @@ class SlaveApp:
 
         # Leitura das chaves públicas real via esp_funct
         #keys = receive_mlt3(self.esp)
-        keys = cryp.generate_keys(1000, 5000)
+        keys = cryp.generate_keys() # Estou usando os valores padrões dos limites das chaves
         block_bits = keys["n"].bit_length()
 
         ciphertext = cryp.encrypt_message(message, keys["public_key"])
-        self.label_cipher.configure(text = f"Ciphertext: {ciphertext}")
+        self.label_cipher.configure(text = f"Ciphertext: {self.format_preeview(ciphertext)}")
 
         bitstream = cryp.ciphertext_to_bitstream(ciphertext, block_bits)
-        self.label_binary.configure(text = f"Bistream: {bitstream}")
+        self.label_binary.configure(text = f"Bistream: {self.format_preeview(bitstream)}")
 
         signals = mlt3.codification_mlt3(bitstream)
-        self.label_mlt3.configure(text = f"Sinais MLT-3: {signals}")
+        self.label_mlt3.configure(text = f"Sinais MLT-3: {self.format_preeview(signals)}")
 
         self.update_graph(signals)
 
         #if self.esp:   
         #    send_mlt3(self.esp, signals)    # esp_funct
 
-    def close(self):
+    def close(self) -> None:
         # if self.esp:
         #   self.esp.close()
         self.root.destroy()
 
-    def go_back(self):
+    def go_back(self) -> None:
         self.close()
 
         if callable(self.on_back_callback): # Se a on_back_callback for uma variável chamavel
             self.on_back_callback() # Chama essa função (recria a tela anterior)
 
-def run_slave(on_back = None):
+    def format_preeview(self, value, max_len = 120) -> str:
+        text = str(value)
+        if(len(text)) <= max_len:
+            return text
+        return f"{text[:max_len]}..."   # Adiciona "..." quando value é maior que max_len
+
+def run_slave(on_back = None) -> None:
     ctk.set_appearance_mode("dark")
     root = ctk.CTk()
     app = SlaveApp(
