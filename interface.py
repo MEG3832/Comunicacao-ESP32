@@ -1,5 +1,6 @@
 import customtkinter as ctk
 import master
+import slave
 
 def select_mode(root, mode, value):
     mode.set(value)
@@ -7,10 +8,8 @@ def select_mode(root, mode, value):
 
     if value == "master":
         master.run_master(on_back = start_interface)
-    '''
     elif value == "slave":
-        run_slave(on_back = start_interface)
-    '''
+        slave.run_slave(on_back = start_interface)
 
 def start_interface():
     ctk.set_appearance_mode("dark")

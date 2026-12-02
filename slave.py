@@ -2,6 +2,7 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import customtkinter as ctk
 import cryptography as cryp
 import plots
+import mlt3
 
 # Falta importar as funções de esp_funct
 
@@ -13,7 +14,8 @@ class SlaveApp:
 
     def set_parameters(self, root, on_back_callback):
         self.root = root
-        self.on_self_callback = on_back_callback
+        self.on_back_callback = on_back_callback
+        self.canvas = None  # Variável que vai conter os gráficos
 
         self.root.title("Slave - Transmissor")
         self.root.geometry("1200x800")
@@ -46,7 +48,7 @@ class SlaveApp:
             fg_color = "#10B981",
             hover_color = "#059669",
             font = ("Arial", 14, "bold"),
-            #command = self.go_back
+            command = self.go_back
         ).pack(side = "left")
 
         self.label_status = ctk.CTkLabel(
@@ -124,8 +126,8 @@ class SlaveApp:
         )
 
         if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
-            self.canvas.get_tk_widget().pack(fill = "both", expand = True)
-
+            self.canvas.get_tk_widget().destroy()
+            
         self.canvas = FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
         self.canvas.draw()
         self.canvas.get_tk_widget().pack(fill = "both", expand = True)  # faz o gráfico ocupar todo o espaço de graph_frame
@@ -136,25 +138,35 @@ class SlaveApp:
         if not message:
             return
 
-        ciphertext = cryp.encrypt_message(message, self.keys["public_key"])
+        # Leitura das chaves públicas real via esp_funct
+        #keys = receive_mlt3(self.esp)
+        keys = cryp.generate_keys(1000, 5000)
+        block_bits = keys["n"].bit_length()
+
+        ciphertext = cryp.encrypt_message(message, keys["public_key"])
         self.label_cipher.configure(text = f"Ciphertext: {ciphertext}")
 
-        bitstream = cryp.ciphertext_to_bitstream(ciphertext, self.block_bits)
-        self.label_binary.configure(text = f"Bistream: {bistream}")
+        bitstream = cryp.ciphertext_to_bitstream(ciphertext, block_bits)
+        self.label_binary.configure(text = f"Bistream: {bitstream}")
 
         signals = mlt3.codification_mlt3(bitstream)
         self.label_mlt3.configure(text = f"Sinais MLT-3: {signals}")
 
-        packet = {
-            "signals": signals,
-            "mac": "24:6F:28:AA:BB:CC",
-            "block_bits": self.block_bits,
-        }
-
         self.update_graph(signals)
 
         #if self.esp:   
-        #    send_mlt3(self.esp, sinals)    # esp_funct
+        #    send_mlt3(self.esp, signals)    # esp_funct
+
+    def close(self):
+        # if self.esp:
+        #   self.esp.close()
+        self.root.destroy()
+
+    def go_back(self):
+        self.close()
+
+        if callable(self.on_back_callback): # Se a on_back_callback for uma variável chamavel
+            self.on_back_callback() # Chama essa função (recria a tela anterior)
 
 def run_slave(on_back = None):
     ctk.set_appearance_mode("dark")
@@ -163,8 +175,5 @@ def run_slave(on_back = None):
         root,
         on_back_callback = on_back
     )
-    #root.protocol("SW_DELETE_WINDOW", app.close)
+    root.protocol("SW_DELETE_WINDOW", app.close)
     root.mainloop()
-
-if __name__ == "__main__":
-    run_slave()

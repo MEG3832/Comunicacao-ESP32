@@ -28,9 +28,6 @@ class MasterApp:
 
         self.esp = {"port": "SIMULACAO"} # Troque para None para imitar a inexistencia de uma conexão
 
-        #if esp:
-        #   send_data(self.esp, self.keys["public_key"])    # esp_funct
-
         self.canvas = None  # Variável que vai conter os gráficos
         self.after_id = None    # Vaiável que vai conter um temporizador que verifica as mudanças (?)
 
@@ -138,8 +135,8 @@ class MasterApp:
             color = "#10B981"
         )
 
-        if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
-            self.canvas.get_tk_widget().pack(fill = "both", expand = True)
+        #if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
+        #    self.canvas.get_tk_widget().destroy()
 
         self.canvas = FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
         self.canvas.draw()
@@ -150,6 +147,12 @@ class MasterApp:
             self.label_status.configure(text = "ESP não conectada", text_color = "#FF6B6B")
             self.after_id = self.root.after(1000, self.check_serial)    # A situação do ESP eh checada novamente a cada 1000ms
             return
+
+        #key_packet = {
+        #     "public_key": self.keys["public_key"],
+        #     "block_bits": self.block_bits
+        #}
+        #send_data(self.esp, key_packet)
 
         # Leitura real via esp_funct
         #packet = receive_mlt3(self.esp)    # Tenta ler um pacote (acho que eh do esp_funct)
@@ -207,5 +210,5 @@ def run_master(on_back = None):
         root,
         on_back_callback = on_back
     )
-    root.protocol("SW_DELETE_WINDOW", app.close)
+    root.protocol("WM_DELETE_WINDOW", app.close)
     root.mainloop()
