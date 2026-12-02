@@ -1,5 +1,6 @@
 import customtkinter as ctk
 import master
+import slave
 
 def select_mode(root, mode, value):
     mode.set(value)
@@ -7,15 +8,15 @@ def select_mode(root, mode, value):
 
     if value == "master":
         master.run_master(on_back = start_interface)
-    '''
+    
     elif value == "slave":
-        run_slave(on_back = start_interface)
-    '''
+        slave.run_slave(on_back = start_interface)
+    
 
 def start_interface():
     ctk.set_appearance_mode("dark")
     root = ctk.CTk()    # Cria a janela principal (root)
-    root.title("Comunição de Dados")
+    root.title("Comunicação de Dados")
     root.geometry("1200x800")    # Chutei
 
     mode = ctk.StringVar(value = "")    #Cria uma string para guardar qual modo o usuário quer (master/slave)
@@ -42,7 +43,7 @@ def start_interface():
     buttons_frame.pack()    # pack empilha os elementos do mesmo frame
 
     btn_master = ctk.CTkButton(
-        master = center_frame,
+        master = buttons_frame,
         text = "Master",
         width = 220,
         height = 48,
@@ -55,7 +56,7 @@ def start_interface():
     btn_master.pack(side = "left", padx = 15)
 
     btn_slave = ctk.CTkButton(
-            master = center_frame,
+            master = buttons_frame,
             text = "Slave",
             width = 220,
             height = 48,

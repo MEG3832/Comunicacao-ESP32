@@ -1,7 +1,9 @@
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import customtkinter as ctk
 import cryptography as cryp
+import mlt3
 import plots
+from espfunct import find_esp, request_public_key, send_mlt3
 
 # Falta importar as funções de esp_funct
 
@@ -13,20 +15,28 @@ class SlaveApp:
 
     def set_parameters(self, root, on_back_callback):
         self.root = root
-        self.on_self_callback = on_back_callback
+        self.on_back_callback = on_back_callback
 
         self.root.title("Slave - Transmissor")
         self.root.geometry("1200x800")
 
+        #inicializa variáveis que serão preenchidas pela chave vinda do Master
+        self.keys = None
+        self.block_bits = 24
+        self.canvas = None
+
         try:
-            #self.esp = find_esp("SLAVE")   # Vem de esp_funct
-            self.esp = {"port": "SIMULACAO"}
+            self.esp = find_esp("SLAVE")
+            key_data = request_public_key(self.esp)
+            if key_data:
+                self.keys = key_data
+                self.block_bits = key_data["block_bits"]
         except Exception:   # ?
             self.esp = None
 
     def create_interface(self):
         if self.esp is not None:
-            status_text = "ESP conectada (simulacao)"
+            status_text = "ESP conectada"
             status_color = "#10B981"
         else: 
             status_text = "ESP nao conectada"
@@ -46,7 +56,7 @@ class SlaveApp:
             fg_color = "#10B981",
             hover_color = "#059669",
             font = ("Arial", 14, "bold"),
-            #command = self.go_back
+            command = self.go_back
         ).pack(side = "left")
 
         self.label_status = ctk.CTkLabel(
@@ -119,12 +129,12 @@ class SlaveApp:
     def update_graph(self, signals):
         fig = plots.create_figure_mlt3(
             signals = signals,
-            title = "Sinal MLT-3 recebido",
+            title = "Sinal MLT-3 enviado",
             color = "#10B981"
         )
 
         if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
-            self.canvas.get_tk_widget().pack(fill = "both", expand = True)
+            self.canvas.get_tk_widget().destroy()
 
         self.canvas = FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
         self.canvas.draw()
@@ -136,25 +146,54 @@ class SlaveApp:
         if not message:
             return
 
+        if self.keys is None:
+            key_data = request_public_key(self.esp)
+            if key_data:
+                self.keys = key_data
+                self.block_bits = key_data["block_bits"]
+            else:
+                self.label_status.configure(
+                    text="Chave pública do Master não encontrada, precisa ligar o Master primeiro",
+                    text_color="#FF6B6B",
+                )
+                return
+
         ciphertext = cryp.encrypt_message(message, self.keys["public_key"])
         self.label_cipher.configure(text = f"Ciphertext: {ciphertext}")
 
         bitstream = cryp.ciphertext_to_bitstream(ciphertext, self.block_bits)
-        self.label_binary.configure(text = f"Bistream: {bistream}")
+        self.label_binary.configure(text = f"Bitstream: {bitstream}")
 
         signals = mlt3.codification_mlt3(bitstream)
         self.label_mlt3.configure(text = f"Sinais MLT-3: {signals}")
 
-        packet = {
-            "signals": signals,
-            "mac": "24:6F:28:AA:BB:CC",
-            "block_bits": self.block_bits,
-        }
+        #packet = {
+            #"signals": signals,
+            #"mac": "24:6F:28:AA:BB:CC",
+            #"block_bits": self.block_bits,
+        #}
 
         self.update_graph(signals)
 
-        #if self.esp:   
-        #    send_mlt3(self.esp, sinals)    # esp_funct
+        if self.esp:
+            send_mlt3(self.esp, signals, self.block_bits) #esp_funct
+            self.label_status.configure(
+                text="Mensagem enviada!",
+                text_color="#10B981",
+            )
+
+    def close(self):
+            if self.esp is not None and not isinstance(self.esp, dict):
+                try:
+                    self.esp.close()
+                except Exception:
+                    pass
+            self.root.destroy()
+
+    def go_back(self):
+        self.close()
+        if callable(self.on_back_callback):
+            self.on_back_callback()
 
 def run_slave(on_back = None):
     ctk.set_appearance_mode("dark")
@@ -163,7 +202,7 @@ def run_slave(on_back = None):
         root,
         on_back_callback = on_back
     )
-    #root.protocol("SW_DELETE_WINDOW", app.close)
+    root.protocol("WM_DELETE_WINDOW", app.close)
     root.mainloop()
 
 if __name__ == "__main__":

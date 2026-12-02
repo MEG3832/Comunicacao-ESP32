@@ -1,4 +1,5 @@
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from espfunct import find_esp, send_data, receive_mlt3
 import customtkinter as ctk
 import cryptography as cryp
 import plots
@@ -26,7 +27,13 @@ class MasterApp:
         self.keys = cryp.generate_keys(1000, 5000)
         self.block_bits = self.keys["n"].bit_length()
 
-        self.esp = {"port": "SIMULACAO"} # Troque para None para imitar a inexistencia de uma conexão
+
+        try:
+            self.esp = find_esp("MASTER") # Troque para None para imitar a inexistencia de uma conexão
+            send_data(self.esp, self.keys["public_key"])
+
+        except Exception:
+            self.esp= None
 
         #if esp:
         #   send_data(self.esp, self.keys["public_key"])    # esp_funct
@@ -121,8 +128,8 @@ class MasterApp:
 
     def close(self):
         self.cancel_after()
-        # if self.esp:
-        #   self.esp.close()
+        if self.esp:
+           self.esp.close()
         self.root.destroy()
 
     def go_back(self):
@@ -139,7 +146,7 @@ class MasterApp:
         )
 
         if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
-            self.canvas.get_tk_widget().pack(fill = "both", expand = True)
+            self.canvas.get_tk_widget().destroy()
 
         self.canvas = FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
         self.canvas.draw()
@@ -152,33 +159,34 @@ class MasterApp:
             return
 
         # Leitura real via esp_funct
-        #packet = receive_mlt3(self.esp)    # Tenta ler um pacote (acho que eh do esp_funct)
-        #if packet:
-        #    self.process_received_mlt3(
-        #        packet["signals"],
-        #        packet["mac"],
-        #        packet.get("block_bits", self.block_bits)
-        #    )
-
-
-        # Simulação
-        plaintext = "Teste Master"
-        ciphertext = cryp.encrypt_message(plaintext, self.keys["public_key"])
-        bitstream = cryp.ciphertext_to_bitstream(ciphertext, self.block_bits)
-        signals = mlt3.codification_mlt3(bitstream)
-
-        packet = {
-            "signals": signals,
-            "mac": "24:6F:28:AA:BB:CC",
-            "block_bits": self.block_bits,
-        }
-
+        packet = receive_mlt3(self.esp)    # Tenta ler um pacote (acho que eh do esp_funct)
         if packet:
             self.process_received_mlt3(
                 packet["signals"],
                 packet["mac"],
                 packet.get("block_bits", self.block_bits)
             )
+
+        
+
+        # Simulação
+        #plaintext = "Teste Master"
+        #ciphertext = cryp.encrypt_message(plaintext, self.keys["public_key"])
+        #bitstream = cryp.ciphertext_to_bitstream(ciphertext, self.block_bits)
+        #signals = mlt3.codification_mlt3(bitstream)
+
+        #packet = {
+        #    "signals": signals,
+        #    "mac": "24:6F:28:AA:BB:CC",
+        #    "block_bits": self.block_bits,
+        #}
+
+        #if packet:
+        #    self.process_received_mlt3(
+        #        packet["signals"],
+        #        packet["mac"],
+        #        packet.get("block_bits", self.block_bits)
+        #    )
 
         self.after_id = self.root.after(500, self.check_serial)
 
@@ -207,5 +215,5 @@ def run_master(on_back = None):
         root,
         on_back_callback = on_back
     )
-    root.protocol("SW_DELETE_WINDOW", app.close)
+    root.protocol("WM_DELETE_WINDOW", app.close)
     root.mainloop()
