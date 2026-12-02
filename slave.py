@@ -8,7 +8,7 @@ from espfunct import find_esp, request_public_key, send_mlt3
 # Falta importar as funções de esp_funct
 
 class SlaveApp:
-    def __init__(self, root, on_back_callback = None):
+    def __init__(self, root, on_back_callback = None) -> None:
         self.set_parameters(root, on_back_callback)
 
         self.create_interface()
@@ -34,7 +34,7 @@ class SlaveApp:
         except Exception:   # ?
             self.esp = None
 
-    def create_interface(self):
+    def create_interface(self) -> None:
         if self.esp is not None:
             status_text = "ESP conectada"
             status_color = "#10B981"
@@ -126,7 +126,7 @@ class SlaveApp:
         )
         self.graph_frame.pack(fill = "both", expand = True, padx = 25, pady = 10)
 
-    def update_graph(self, signals):
+    def update_graph(self, signals) -> None:
         fig = plots.create_figure_mlt3(
             signals = signals,
             title = "Sinal MLT-3 enviado",
@@ -135,12 +135,11 @@ class SlaveApp:
 
         if self.canvas is not None: # Destoi o gráfico anterior, se ele existir
             self.canvas.get_tk_widget().destroy()
-
         self.canvas = FigureCanvasTkAgg(fig, master = self.graph_frame) # Adapta o gráfico (fig) ao wighet criado (graph_frame)
         self.canvas.draw()
         self.canvas.get_tk_widget().pack(fill = "both", expand = True)  # faz o gráfico ocupar todo o espaço de graph_frame
 
-    def process_message_mlt3(self):
+    def process_message_mlt3(self) -> None:
         message = self.entry_message.get()
 
         if not message:
@@ -195,7 +194,13 @@ class SlaveApp:
         if callable(self.on_back_callback):
             self.on_back_callback()
 
-def run_slave(on_back = None):
+    def format_preeview(self, value, max_len = 120) -> str:
+        text = str(value)
+        if(len(text)) <= max_len:
+            return text
+        return f"{text[:max_len]}..."   # Adiciona "..." quando value é maior que max_len
+
+def run_slave(on_back = None) -> None:
     ctk.set_appearance_mode("dark")
     root = ctk.CTk()
     app = SlaveApp(
