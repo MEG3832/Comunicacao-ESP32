@@ -5,7 +5,6 @@ import cryptography as cryp
 import plots
 import mlt3
 
-# Falta juntar com o esp_funct e os arquivos.ino
 
 class MasterApp:
     def __init__(self, root, on_back_callback = None) -> None:
@@ -29,7 +28,7 @@ class MasterApp:
 
 
         try:
-            self.esp = find_esp("MASTER") # Troque para None para imitar a inexistencia de uma conexão
+            self.esp = find_esp("MASTER") # colocar None para imitar a inexistencia de uma conexão
             send_data(self.esp, self.keys["public_key"])
 
         except Exception:
